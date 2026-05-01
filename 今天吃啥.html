@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>今天吃点啥？</title>
+<style>
+:root { --item-h: 82px; }
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: radial-gradient(ellipse at 50% 25%, #281055 0%, #0d0618 65%);
+  min-height: 100vh;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 28px 12px 70px;
+  user-select: none;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(1px 1px at 12% 14%, rgba(255,255,255,.55) 0%, transparent 100%),
+    radial-gradient(1px 1px at 58% 22%, rgba(255,255,255,.4)  0%, transparent 100%),
+    radial-gradient(1px 1px at 83% 9%,  rgba(255,255,255,.5)  0%, transparent 100%),
+    radial-gradient(1px 1px at 8%  78%, rgba(255,255,255,.3)  0%, transparent 100%),
+    radial-gradient(1px 1px at 92% 68%, rgba(255,255,255,.45) 0%, transparent 100%),
+    radial-gradient(1px 1px at 37% 57%, rgba(255,255,255,.3)  0%, transparent 100%),
+    radial-gradient(1px 1px at 70% 88%, rgba(255,255,255,.4)  0%, transparent 100%),
+    radial-gradient(1px 1px at 25% 42%, rgba(255,255,255,.25) 0%, transparent 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+h1 {
+  font-size: clamp(2rem, 8vw, 3.2rem);
+  color: #FFD700;
+  text-shadow: 0 0 20px rgba(255,215,0,.75), 0 0 55px rgba(255,215,0,.3);
+  margin-bottom: 5px;
+  letter-spacing: .1em;
+  position: relative;
+  z-index: 1;
+}
+
+.tagline {
+  color: rgba(255,255,255,.3);
+  font-size: .75rem;
+  margin-bottom: 36px;
+  letter-spacing: .25em;
+  position: relative;
+  z-index: 1;
+}
+
+/* ── Two-panel layout ── */
+.panels {
+  display: flex;
+  gap: clamp(8px, 2.5vw, 16px);
+  width: 100%;
+  max-width: 680px;
+  align-items: flex-start;
+  position: relative;
+  z-index: 1;
+}
+
+.panel {
+  background: linear-gradient(180deg, #1e0e42 0%, #150930 100%);
+  border: 2px solid rgba(255,215,0,.4);
+  border-radius: 22px;
+  padding: clamp(14px, 3.5vw, 20px);
+  box-shadow:
+    0 0 40px rgba(255,215,0,.1),
+    0 20px 55px rgba(0,0,0,.6);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.panel-left  { flex: 2; }
+.panel-right { flex: 1; }
+
+.panel-title {
+  text-align: center;
+  font-size: clamp(.78rem, 2.5vw, .95rem);
+  font-weight: 700;
+  color: rgba(255,215,0,.85);
+  letter-spacing: .14em;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255,215,0,.18);
+}
+
+.panel-reels {
+  display: flex;
+  gap: clamp(6px, 2vw, 14px);
+}
+
+/* ── Reel column ── */
+.slot-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+}
+
+.col-badge {
+  font-size: clamp(.58rem, 2vw, .72rem);
+  color: rgba(255,255,255,.4);
+  letter-spacing: .12em;
+  height: 18px;
+  display: flex;
+  align-items: center;
+}
+
+/* ── Reel frame ── */
+.slot-frame {
+  width: 100%;
+  background: linear-gradient(180deg, #080310 0%, #0d0520 100%);
+  border: 2px solid rgba(255,215,0,.5);
+  border-radius: 12px;
+  padding: 7px;
+  box-shadow:
+    0 0 14px rgba(255,215,0,.18),
+    inset 0 0 14px rgba(0,0,0,.85),
+    inset 0 1px 0 rgba(255,255,255,.04);
+  transition: box-shadow .2s, border-color .2s;
+}
+
+.slot-frame.spinning {
+  box-shadow:
+    0 0 28px rgba(255,215,0,.55),
+    0 0 55px rgba(255,130,0,.18),
+    inset 0 0 14px rgba(0,0,0,.85);
+  border-color: rgba(255,215,0,.9);
+}
+
+/* ── Reel window (clips the tape) ── */
+.slot-window {
+  height: var(--item-h);
+  overflow: hidden;
+  border-radius: 7px;
+  background: #030108;
+  position: relative;
+}
+
+.slot-window::before,
+.slot-window::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0;
+  height: 38%;
+  z-index: 2;
+  pointer-events: none;
+}
+.slot-window::before {
+  top: 0;
+  background: linear-gradient(to bottom, rgba(3,1,8,.92) 0%, transparent 100%);
+}
+.slot-window::after {
+  bottom: 0;
+  background: linear-gradient(to top, rgba(3,1,8,.92) 0%, transparent 100%);
+}
+
+/* ── Tape & items ── */
+.reel-tape {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+}
+
+.reel-item {
+  height: var(--item-h);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(.8rem, 3vw, 1.25rem);
+  font-weight: 800;
+  color: #FFD700;
+  text-shadow: 0 0 10px rgba(255,215,0,.4);
+  flex-shrink: 0;
+  text-align: center;
+  padding: 0 5px;
+  line-height: 1.2;
+}
+
+.reel-item.placeholder {
+  font-size: clamp(2rem, 7vw, 2.8rem);
+  color: rgba(255,215,0,.18);
+}
+
+.reel-item.result {
+  color: #fff;
+  text-shadow:
+    0 0 18px rgba(255,215,0,1),
+    0 0 40px rgba(255,215,0,.5);
+  animation: landBounce .5s cubic-bezier(.175,.885,.32,1.275) both;
+}
+
+@keyframes landBounce {
+  0%   { transform: scale(1.45); opacity: .5; }
+  60%  { transform: scale(.92); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* ── Lever buttons ── */
+.lever {
+  width: 100%;
+  padding: clamp(9px, 2.5vw, 14px) 6px;
+  border: none;
+  border-radius: 9px;
+  font-size: clamp(.7rem, 2.4vw, .95rem);
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform .08s, box-shadow .08s, filter .1s;
+  letter-spacing: .06em;
+}
+
+.lever:hover:not(:disabled) { filter: brightness(1.12); }
+.lever:active:not(:disabled) { transform: scale(.91) translateY(4px) !important; }
+.lever:disabled { opacity: .42; cursor: not-allowed; filter: none !important; transform: none !important; }
+
+#lever-a {
+  background: linear-gradient(180deg, #ff7b7b 0%, #c41010 100%);
+  color: #fff;
+  box-shadow: 0 5px 0 #7a0000, 0 0 16px rgba(255,50,50,.3);
+  text-shadow: 0 1px 3px rgba(0,0,0,.55);
+}
+#lever-a:active:not(:disabled) { box-shadow: 0 1px 0 #7a0000; }
+
+#lever-b {
+  background: linear-gradient(180deg, #7ab3ff 0%, #1050cc 100%);
+  color: #fff;
+  box-shadow: 0 5px 0 #002d88, 0 0 16px rgba(50,110,255,.3);
+  text-shadow: 0 1px 3px rgba(0,0,0,.55);
+}
+#lever-b:active:not(:disabled) { box-shadow: 0 1px 0 #002d88; }
+
+#lever-c {
+  background: linear-gradient(180deg, #78ffaa 0%, #0fa83e 100%);
+  color: #002210;
+  box-shadow: 0 5px 0 #005f20, 0 0 16px rgba(50,255,110,.28);
+  text-shadow: 0 1px 1px rgba(0,0,0,.15);
+}
+#lever-c:active:not(:disabled) { box-shadow: 0 1px 0 #005f20; }
+
+/* ── Clear buttons ── */
+.clear-btn {
+  background: transparent;
+  border: 1px solid rgba(255,255,255,.15);
+  color: rgba(255,255,255,.32);
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: clamp(.58rem, 1.8vw, .72rem);
+  cursor: pointer;
+  transition: all .15s;
+  width: 100%;
+}
+.clear-btn:hover:not(:disabled) {
+  border-color: rgba(255,255,255,.38);
+  color: rgba(255,255,255,.65);
+}
+.clear-btn:disabled { opacity: .22; cursor: not-allowed; }
+
+/* ── Toast ── */
+.toast {
+  position: fixed;
+  top: 42%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(.85);
+  background: rgba(18,6,42,.97);
+  border: 1px solid rgba(255,215,0,.65);
+  color: #FFD700;
+  padding: 13px 28px;
+  border-radius: 14px;
+  font-size: clamp(.88rem, 3.5vw, 1.05rem);
+  font-weight: 700;
+  opacity: 0;
+  transition: opacity .2s, transform .2s;
+  pointer-events: none;
+  z-index: 999;
+  box-shadow: 0 0 32px rgba(255,215,0,.22);
+  white-space: nowrap;
+}
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* ── Author ── */
+.author {
+  position: fixed;
+  bottom: 13px;
+  right: 17px;
+  color: rgba(255,255,255,.22);
+  font-size: .72rem;
+  pointer-events: none;
+  z-index: 10;
+  letter-spacing: .04em;
+}
+
+@media (max-width: 360px) {
+  :root { --item-h: 68px; }
+}
+</style>
+</head>
+<body>
+
+<h1>今天吃点啥？</h1>
+<p class="tagline">SPIN · SPIN · SPIN</p>
+
+<div class="panels">
+
+  <!-- Left panel -->
+  <div class="panel panel-left">
+    <div class="panel-title">逐级随机</div>
+    <div class="panel-reels">
+
+      <!-- Reel A -->
+      <div class="slot-col">
+        <div class="col-badge">大类</div>
+        <div class="slot-frame" id="frame-a">
+          <div class="slot-window">
+            <div class="reel-tape" id="tape-a">
+              <div class="reel-item placeholder">？</div>
+            </div>
+          </div>
+        </div>
+        <button class="lever" id="lever-a" onclick="spinA()">生成</button>
+        <button class="clear-btn" onclick="clearReel('a')">清空</button>
+      </div>
+
+      <!-- Reel B -->
+      <div class="slot-col">
+        <div class="col-badge">联动子类</div>
+        <div class="slot-frame" id="frame-b">
+          <div class="slot-window">
+            <div class="reel-tape" id="tape-b">
+              <div class="reel-item placeholder">？</div>
+            </div>
+          </div>
+        </div>
+        <button class="lever" id="lever-b" onclick="spinB()">生成</button>
+        <button class="clear-btn" onclick="clearReel('b')">清空</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Right panel -->
+  <div class="panel panel-right">
+    <div class="panel-title">直接帮我选！</div>
+
+    <!-- Reel C -->
+    <div class="slot-col">
+      <div class="col-badge">全能随机</div>
+      <div class="slot-frame" id="frame-c">
+        <div class="slot-window">
+          <div class="reel-tape" id="tape-c">
+            <div class="reel-item placeholder">？</div>
+          </div>
+        </div>
+      </div>
+      <button class="lever" id="lever-c" onclick="spinC()">生成</button>
+      <button class="clear-btn" onclick="clearReel('c')">清空</button>
+    </div>
+
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="author">作者：鱼饮月</div>
+
+<script>
+const categories = {
+  '中餐':     ['川菜','湘菜','江浙菜','粤菜','东北菜','新疆菜','江西菜','陕西菜','鲁菜','融合菜'],
+  '异域料理': ['日料','印度菜','法国菜','牛排','俄罗斯菜','东南亚菜','墨西哥菜','土耳其菜','韩国料理'],
+  '快餐':     ['汉堡','炸鸡','披萨','面食','馄饨饺子','煎饼','麻辣香锅/麻辣烫','生煎','螺蛳粉','肉夹馍','米粉'],
+  '烧烤':     ['烤鱼','韩式烤肉','烤串','铁板烧'],
+  '火锅':     ['川渝火锅','潮汕牛肉火锅','打边炉','椰子鸡','羊蝎子','寿喜烧','芝士锅'],
+};
+
+const mainCats = Object.keys(categories);
+const allSubs  = Object.values(categories).flat();
+const state    = { a: null, b: null, c: null };
+let   spinning = false;
+
+function rand(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function itemH() {
+  return parseInt(getComputedStyle(document.documentElement).getPropertyValue('--item-h')) || 82;
+}
+
+function doSpin(slot, pool, result) {
+  const tape  = document.getElementById('tape-' + slot);
+  const frame = document.getElementById('frame-' + slot);
+  const h     = itemH();
+  const COUNT = 22;
+
+  const html = [];
+  for (let i = 0; i < COUNT; i++) html.push(`<div class="reel-item">${rand(pool)}</div>`);
+  html.push(`<div class="reel-item">${result}</div>`);
+
+  tape.innerHTML        = html.join('');
+  tape.style.transition = 'none';
+  tape.style.transform  = 'translateY(0)';
+
+  frame.classList.add('spinning');
+  tape.offsetHeight;
+
+  tape.style.transition = 'transform 2.4s cubic-bezier(0.17, 0.67, 0.08, 0.97)';
+  tape.style.transform  = `translateY(${-COUNT * h}px)`;
+
+  return new Promise(resolve => {
+    setTimeout(() => {
+      frame.classList.remove('spinning');
+      tape.innerHTML        = `<div class="reel-item result">${result}</div>`;
+      tape.style.transition = 'none';
+      tape.style.transform  = 'translateY(0)';
+      resolve();
+    }, 2560);
+  });
+}
+
+function setLocked(lock) {
+  spinning = lock;
+  document.querySelectorAll('.lever, .clear-btn').forEach(b => (b.disabled = lock));
+}
+
+async function spinA() {
+  if (spinning) return;
+  setLocked(true);
+  const result = rand(mainCats);
+  await doSpin('a', mainCats, result);
+  state.a = result;
+  setLocked(false);
+}
+
+async function spinB() {
+  if (spinning) return;
+  if (!state.a) { showToast('请先抽取大类 🎰'); return; }
+  setLocked(true);
+  const pool   = categories[state.a];
+  const result = rand(pool);
+  await doSpin('b', pool, result);
+  state.b = result;
+  setLocked(false);
+}
+
+async function spinC() {
+  if (spinning) return;
+  setLocked(true);
+  const result = rand(allSubs);
+  await doSpin('c', allSubs, result);
+  state.c = result;
+  setLocked(false);
+}
+
+function clearReel(slot) {
+  if (spinning) return;
+  state[slot] = null;
+  const tape = document.getElementById('tape-' + slot);
+  tape.style.transition = 'none';
+  tape.style.transform  = 'translateY(0)';
+  tape.innerHTML = '<div class="reel-item placeholder">？</div>';
+}
+
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+</script>
+</body>
+</html>
